@@ -1,0 +1,12 @@
+{
+  "name": "mentalist-minds-clues",
+  "version": "1.0.0",
+  "description": "The Mentalist — Minds & Clues: A psychological detective game",
+  "type": "module",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
+  "dependencies": { "express": "^4.21.2", "cors": "^2.8.5" },
+  "engines": { "node": ">=18.0.0" },
+  "author": "",
+  "license": "MIT"
+}
