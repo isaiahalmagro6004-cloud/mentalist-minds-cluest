@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Mentalist — Minds & Clues</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1A1C23;--navy:#1E2A47;--gold:#D4B86A;--wine:#7C2C3B;--paper:#E9E1CF;--mute:#9aa0b3}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--ink);color:var(--paper);font:16px/1.6 Inter,sans-serif}
+h1,h2,h3{font-family:'Playfair Display',serif;font-weight:700;letter-spacing:.01em}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.06;background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:24px 18px 60px;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility .5s}
+.screen.on{opacity:1;visibility:visible}
+.wrap{max-width:860px;margin:0 auto}
+button{min-height:44px;padding:10px 18px;border:1px solid var(--gold);background:transparent;color:var(--gold);font:600 15px Inter;cursor:pointer;transition:background .25s,color .25s}
+button:hover,button:focus-visible{background:var(--gold);color:var(--ink);outline:none}
+button.wine{border-color:var(--wine);background:var(--wine);color:var(--paper)}
+button:disabled{opacity:.35;pointer-events:none}
+#intro{display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 70% 30%,var(--navy),var(--ink) 70%)}
+#introText p{font:italic 500 clamp(20px,4vw,30px)/1.5 'Playfair Display',serif;opacity:0;transition:opacity 1.2s;margin:10px 0}
+#introText p.show{opacity:1}
+#intro{flex-direction:column}
+.jtag{font:500 15px/1.4 Inter,sans-serif;color:var(--gold);opacity:0;transition:opacity 1.5s;margin-bottom:22px}
+.jtag.show{opacity:.9}.jtag small{display:block;color:var(--mute);font-size:13px}
+#killer{position:absolute;left:0;right:0;bottom:12%;padding:0 18px;font:italic 500 clamp(17px,3.2vw,24px)/1.5 'Playfair Display',serif;color:#b5495f;opacity:0;transition:opacity 4s ease;text-shadow:0 0 14px #7c2c3b88}
+#killer.show{opacity:.85}
+#skip{position:fixed;right:14px;bottom:14px}
+.logo{font-size:clamp(30px,7vw,52px);cursor:pointer;user-select:none;margin-bottom:6px}
+.logo span{color:var(--gold)}
+.sub{color:var(--mute);margin-bottom:24px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{background:var(--navy);border-left:3px solid var(--gold);padding:14px 16px}
+.card.locked{opacity:.45;border-color:var(--mute)}
+.card h3{font-size:18px;margin-bottom:4px}
+.tag{font-size:13px;color:var(--mute)}
+.bar{height:6px;background:#0005;margin-top:6px}.bar i{display:block;height:100%;background:var(--gold)}
+.clue{padding:10px 12px;margin:8px 0;background:#0003;border-left:3px solid var(--wine);cursor:pointer}
+.clue.got{border-color:var(--gold);background:var(--navy)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.say{margin:10px 0;padding:12px;background:var(--navy);border-left:3px solid var(--gold);font-family:'Playfair Display',serif;font-style:italic}
+textarea{width:100%;min-height:90px;background:#0004;color:var(--paper);border:1px solid var(--mute);padding:10px;font:inherit}
+#gear{position:fixed;top:12px;right:12px;font-size:22px;display:none;z-index:9}
+#gear.show{display:block}
+.smile{color:var(--wine);font-size:28px}
+nav{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<button id="gear" aria-label="Hidden settings">⚙️</button>
+
+<section id="intro" class="screen on"><div><div id="jTag" class="jtag"></div><div id="introText"></div></div><div id="killer"></div><button id="skip" data-i="skip"></button></section>
+
+<section id="menu" class="screen"><div class="wrap">
+  <h1 class="logo" id="logo">Minds <span>◡</span> Clues</h1>
+  <p class="sub" data-i="tagline"></p>
+  <nav><button data-go="cases" data-i="cases"></button><button data-go="team" data-i="team"></button><button data-go="office" data-i="office"></button><button data-go="smiley" id="smBtn" data-i="smiley" hidden></button></nav>
+  <div class="card"><h3 data-i="rank"></h3><div class="tag" id="rankName"></div></div>
+</div></section>
+
+<section id="cases" class="screen"><div class="wrap">
+  <button data-go="menu" data-i="back"></button><h2 data-i="cases" style="margin:14px 0"></h2><div class="grid" id="caseGrid"></div>
+</div></section>
+
+<section id="case" class="screen"><div class="wrap" id="caseBody"></div></section>
+
+<section id="team" class="screen"><div class="wrap">
+  <button data-go="menu" data-i="back"></button><h2 data-i="team" style="margin:14px 0"></h2><div class="grid" id="teamGrid"></div><div class="say" id="teamSay" hidden></div>
+</div></section>
+
+<section id="office" class="screen"><div class="wrap">
+  <button data-go="menu" data-i="back"></button><h2 data-i="office" style="margin:14px 0"></h2>
+  <p class="sub" data-i="officeHelp"></p><textarea id="notes"></textarea>
+</div></section>
+
+<section id="smiley" class="screen"><div class="wrap"><button data-go="menu" data-i="back"></button><h2 data-i="smiley" style="margin:14px 0"></h2><p class="sub" data-i="smileyHelp"></p><div id="smList"></div></div></section>
+<section id="hidden" class="screen"><div class="wrap">
+  <button data-go="menu" data-i="back"></button><h2 data-i="hidden" style="margin:14px 0"></h2>
+  <div class="card"><p data-i="howOpen"></p></div>
+  <div class="row"><button id="langEN">English</button><button id="langFIL">Filipino</button></div>
+  <div class="card" style="margin:8px 0"><h3 data-i="mobile"></h3><p data-i="mobileCtl"></p></div>
+  <div class="card" style="margin:8px 0"><h3 data-i="pc"></h3><p data-i="pcCtl"></p></div>
+  <div class="row"><button class="wine" id="reset" data-i="reset"></button></div>
+</div></section>
+
+<script>
+const UI={
+ en:{skip:"Skip",killerLine:"You see what I want you to see. — ◡",jRole:"Former consultant, now investigator",tagline:"Read the face. Break the lie.",cases:"Case files",team:"The team",office:"Julian's office",rank:"Rank",back:"Back",
+  officeHelp:"Your notes are saved per case.",hidden:"Hidden settings",
+  howOpen:"Open this menu: PC — press Shift + L, or click the title 3 times quickly. Mobile — tap the title 3 times quickly, then tap the ⚙️ icon.",
+  mobile:"Mobile controls",mobileCtl:"Tap: select or inspect. Swipe: scroll lists. Back button: previous screen.",
+  pc:"PC controls",pcCtl:"Click: select or inspect. Scroll: read. Esc: close this screen. Space: skip the intro.",
+  reset:"Reset all progress",locked:"Locked",soon:"Not yet playable",solved:"Solved",open:"Open case",
+  victim:"Victim",suspects:"Suspects",clues:"Clues (tap to collect)",notes:"Your notes",accuse:"Accuse",ready:"Collect at least 5 clues to accuse.",
+  friendly:"Friendly",direct:"Direct",trap:"Set a trap",confront:"Confront",wrong:"Wrong. Rethink the timeline and who knew too much.",right:"Case closed.",trust:"Trust",hintBtn:"Ask for a hint",
+  ranks:["CBI Consultant","Junior Analyst","Senior Investigator","Lead Consultant","Special Advisor"],
+  intro:["People think the truth hides in shadows.","It doesn't. It's right in front of you.","Written on their faces. In the way they stand. The words they avoid.","Most people just don't know how to read.","I used to pretend I could see things.","Now I just look. And that's more than enough."]},
+ fil:{skip:"Laktawan",killerLine:"Nakikita mo lang ang gusto kong makita. — ◡",jRole:"Dating consultant, ngayon ay imbestigador",tagline:"Basahin ang mukha. Basagin ang kasinungalingan.",cases:"Mga kaso",team:"Ang koponan",office:"Opisina ni Julian",rank:"Ranggo",back:"Bumalik",
+  officeHelp:"Naka-save ang iyong tala sa bawat kaso.",hidden:"Nakatagong settings",
+  howOpen:"Buksan ito: PC — pindutin ang Shift + L, o i-click ang pamagat nang 3 beses nang mabilis. Mobile — i-tap ang pamagat nang 3 beses, saka ang ⚙️.",
+  mobile:"Kontrol sa mobile",mobileCtl:"Tap: pumili o suriin. Swipe: mag-scroll. Back: nakaraang screen.",
+  pc:"Kontrol sa PC",pcCtl:"Click: pumili o suriin. Scroll: magbasa. Esc: isara ito. Space: laktawan ang intro.",
+  reset:"I-reset ang lahat ng progreso",locked:"Naka-lock",soon:"Hindi pa puwedeng laruin",solved:"Nalutas",open:"Buksan ang kaso",
+  victim:"Biktima",suspects:"Mga suspek",clues:"Mga pahiwatig (i-tap para kunin)",notes:"Iyong tala",accuse:"Akusahan",ready:"Kumuha ng hindi bababa sa 5 pahiwatig para makapag-akusa.",
+  friendly:"Magiliw",direct:"Diretso",trap:"Magpain",confront:"Harapin",wrong:"Mali. Balikan ang timeline at kung sino ang may alam na sobra.",right:"Sarado na ang kaso.",trust:"Tiwala",hintBtn:"Humingi ng hint",
+  ranks:["CBI Consultant","Junior Analyst","Senior Investigator","Lead Consultant","Special Advisor"],
+  intro:["Akala ng tao, nagtatago ang katotohanan sa dilim.","Hindi. Nasa harap mo lang ito.","Nakasulat sa mukha. Sa tindig. Sa mga salitang iniiwasan.","Hindi lang nila alam kung paano magbasa.","Dati, nagpapanggap akong may nakikita.","Ngayon, tumitingin na lang ako. At sapat na iyon."]}};
+
+Object.assign(UI.en,{board:"Deduction board",pins:"Pin up to 5 clues. Confidence rises when pinned clues point to one suspect.",conf:"Confidence",pin:"Pin",pinned:"Pinned",need:"Pin 3+ clues and reach 60% on one suspect to accuse.",smiley:"Smiley Face board",smileyHelp:"Each solved case leaves a mark. Unlocks after 4 cases.",loc:"Finale location",locUnknown:"Solve all 8 cases to reveal it.",unlockFin:"Solve all 8 cases to unlock",outthink:"Out-think him",mirror:"Mirror him",team2:"Call the team",ending:"Ending",open2:"Open",lock2:"Locked"});
+Object.assign(UI.fil,{board:"Deduction board",pins:"Mag-pin ng hanggang 5 pahiwatig. Tumataas ang kumpiyansa kung iisang suspek ang itinuturo.",conf:"Kumpiyansa",pin:"I-pin",pinned:"Naka-pin",need:"Mag-pin ng 3+ pahiwatig at 60% sa isang suspek para makapag-akusa.",smiley:"Smiley Face board",smileyHelp:"Bawat nalutas na kaso ay may marka. Magbubukas pagkatapos ng 4 na kaso.",loc:"Lokasyon ng finale",locUnknown:"Lutasin ang 8 kaso para malaman.",unlockFin:"Lutasin ang 8 kaso para mabuksan",outthink:"Daigin siya sa isip",mirror:"Salamin niya",team2:"Tawagin ang koponan",ending:"Wakas",open2:"Buksan",lock2:"Naka-lock"});
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let S=JSON.parse(localStorage.getItem('mc_save')||'null')||{pins:{},smileys:{},lang:'en',clues:{},notes:{},solved:[],trust:{lisbon:50,rigsby:50,cho:50,vanpelt:50}};
+let cur='intro',CASES=[],TEAM=[];
+const L=()=>S.lang, tr=k=>UI[L()][k], pick=o=>o?o[L()]:'';
+const persist=()=>{localStorage.setItem('mc_save',JSON.stringify(S));fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({trust:S.trust,notes:S.notes})}).catch(()=>{})};
+function go(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));cur=id;$('#'+id).scrollTop=0;render()}
+function applyI18n(){document.documentElement.lang=L()==='fil'?'fil':'en';$$('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i))}
+const rankIdx=()=>Math.min(4,Math.floor(S.solved.length/2));
+
+function render(){applyI18n();
+ $('#rankName').textContent=UI[L()].ranks[rankIdx()]+' — '+S.solved.length+'/8';
+ $('#caseGrid').innerHTML=CASES.map(c=>{const sol=S.solved.includes(c.id),ok=c.playable&&(c.id<9||S.solved.length>=8);
+  return `<div class="card ${ok?'':'locked'}"><h3>${c.id===9?'⭐ ':''}${pick(c.title)}</h3><div class="tag">${sol?'✅ '+tr('solved'):ok?'🟡':'🔒 '+(c.id===9?tr('unlockFin'):tr('soon'))}</div>${ok?`<div class="row"><button data-case="${c.id}">${tr('open')}</button></div>`:''}</div>`}).join('');
+ $$('[data-case]').forEach(b=>b.onclick=()=>openCase(+b.dataset.case));
+ $('#teamGrid').innerHTML=TEAM.map(m=>`<div class="card"><h3>${m.name}</h3><div class="tag">${pick(m.role)}</div><div class="tag">${tr('trust')}: ${S.trust[m.id]}</div><div class="bar"><i style="width:${S.trust[m.id]}%"></i></div><div class="row"><button data-hint="${m.id}">${tr('hintBtn')}</button></div></div>`).join('');
+ $$('[data-hint]').forEach(b=>b.onclick=()=>{const m=TEAM.find(x=>x.id===b.dataset.hint);S.trust[m.id]=Math.min(100,S.trust[m.id]+2);persist();render();const e=$('#teamSay');e.hidden=false;e.textContent=m.name+': '+pick(m.hint)});
+ $('#smBtn').hidden=S.solved.length<4;$('#smList').innerHTML=[1,2,3,4,5,6,7,8].map(i=>S.smileys[i]?`<div class="say"><span class="smile">◡</span> #${i}: ${pick(S.smileys[i])}</div>`:`<div class="say tag">#${i} ?</div>`).join('')+`<div class="card"><h3>${tr('loc')}</h3><p>${S.solved.length>=8?'Pier 9 Lighthouse':tr('locUnknown')}</p></div>`;
+ const cid=S.activeCase;$('#notes').value=(S.notes[cid]||'');$('#notes').oninput=e=>{S.notes[cid]=e.target.value;persist()};
+ if(cur==='case'&&window.CASE)drawCase();
+}
+
+async function openCase(id){window.CASE=await (await fetch('/api/case/'+id)).json();S.activeCase=id;S.clues[id]=S.clues[id]||[];window.SAY='';window.ACC='';go('case')}
+function drawCase(){const c=CASE;if(c.finale)return drawFinale();const got=S.clues[c.id]||[],pin=S.pins[c.id]=S.pins[c.id]||[];
+ const P=pin.map(id=>c.clues.find(k=>k.id===id)).filter(Boolean),conf=c.suspects.map((s,i)=>P.length?Math.round(100*P.filter(k=>k.ptr===i).length/P.length):0),ready=pin.length>=3&&Math.max(...conf)>=60;
+ $('#caseBody').innerHTML=`<button data-go="cases">${tr('back')}</button><h2 style="margin:14px 0 4px">${pick(c.title)}</h2><p class="tag">${pick(c.location)}</p>
+ <h3 style="margin-top:18px">${tr('victim')}</h3><p>${pick(c.victim)}</p>
+ <h3 style="margin-top:18px">${tr('clues')}</h3>${c.clues.map(k=>`<div class="clue ${got.includes(k.id)?'got':''}" data-clue="${k.id}">${got.includes(k.id)?pick(k.text):'🔍 ???'}${got.includes(k.id)?` <button data-pin="${k.id}">${pin.includes(k.id)?'📌 '+tr('pinned'):tr('pin')}</button>`:''}</div>`).join('')}
+ <h3 style="margin-top:18px">${tr('suspects')}</h3>${c.suspects.map((s,i)=>`<div class="card" style="margin:8px 0"><h3>${s.name} <span class="tag">${pick(s.role)}</span></h3><p>${pick(s.alibi)}</p><p class="tag">👁 ${pick(s.tell)}</p><div class="tag">${tr('conf')}: ${conf[i]}%</div><div class="bar"><i style="width:${conf[i]}%"></i></div>
+  <div class="row">${['friendly','direct','trap','confront'].map(m=>`<button data-q="${s.id}|${m}">${tr(m)}</button>`).join('')}</div></div>`).join('')}
+ <div class="say" ${SAY?'':'hidden'}>${SAY}</div>
+ <h3 style="margin-top:18px">${tr('board')}</h3><p class="tag">${tr('pins')}</p><p class="tag">${ready?'':tr('need')}</p>
+ <div class="row">${c.suspects.map(s=>`<button class="wine" data-acc="${s.id}" ${ready?'':'disabled'}>${tr('accuse')}: ${s.name}</button>`).join('')}</div><div class="say" ${ACC?'':'hidden'}>${ACC}</div>`;
+ $$('[data-clue]').forEach(e=>e.onclick=ev=>{if(ev.target.dataset.pin)return;if(!got.includes(e.dataset.clue)){got.push(e.dataset.clue);S.clues[c.id]=got;persist();drawCase()}});
+ $$('[data-pin]').forEach(b=>b.onclick=()=>{const id=b.dataset.pin,i=pin.indexOf(id);if(i>=0)pin.splice(i,1);else if(pin.length<5)pin.push(id);persist();drawCase()});
+ $$('[data-q]').forEach(b=>b.onclick=()=>{const[sid,m]=b.dataset.q.split('|');const s=c.suspects.find(x=>x.id===sid);window.SAY=s.name+': '+pick(s.lines[m]);drawCase()});
+ $$('[data-acc]').forEach(b=>b.onclick=async()=>{const r=await (await fetch(`/api/case/${c.id}/accuse`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({suspectId:b.dataset.acc})})).json();
+  if(r.correct){if(!S.solved.includes(c.id))S.solved.push(c.id);S.smileys[c.id]=r.smiley;for(const k in S.trust)S.trust[k]=Math.min(100,S.trust[k]+5);persist();window.ACC=`${tr('right')} ${pick(r.solution)} <span class="smile">◡</span> ${pick(r.smiley)}`}else{S.trust.lisbon=Math.max(0,S.trust.lisbon-5);persist();window.ACC=tr('wrong')}drawCase()});
+ $$('#caseBody [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+}
+function drawFinale(){const c=CASE;$('#caseBody').innerHTML=`<button data-go="cases">${tr('back')}</button><h2 style="margin:14px 0 4px"><span class="smile">◡</span> ${pick(c.title)}</h2><p class="tag">${pick(c.location)}</p><div class="say">${pick(c.victim)}</div>${c.lines.map(l=>`<div class="say">${pick(l)}</div>`).join('')}
+ <div class="row"><button data-end="outthink">${tr('outthink')}</button><button data-end="mirror" class="wine">${tr('mirror')}</button><button data-end="team">${tr('team2')}</button></div><div class="say" id="endBox" hidden></div>`;
+ $$('[data-end]').forEach(b=>b.onclick=async()=>{const r=await (await fetch('/api/finale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({choice:b.dataset.end,trust:S.trust})})).json();const e=$('#endBox');e.hidden=false;e.innerHTML=`<b>${tr('ending')}: ${r.ending}</b><br>${pick(r.text)}`});
+ $$('#caseBody [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+}
+
+// Intro: Julian's voice-over first, then the Smiley Face Killer's hidden line
+(function intro(){const u=UI[L()];$('#jTag').innerHTML=`Julian Vance<small>${u.jRole}</small>`;$('#killer').textContent=u.killerLine;
+ $('#introText').innerHTML=u.intro.map(p=>`<p>${p}</p>`).join('');let i=0,timers=[];
+ const later=(f,ms)=>timers.push(setTimeout(f,ms));
+ const done=()=>{timers.forEach(clearTimeout);clearInterval(t);if(cur==='intro')go('menu')};
+ later(()=>$('#jTag').classList.add('show'),400);
+ const t=setInterval(()=>{const e=$('#introText').children[i++];if(!e){clearInterval(t);later(()=>$('#killer').classList.add('show'),2200);later(done,8200)}else e.classList.add('show')},1700+0);
+ $('#skip').onclick=done;addEventListener('keydown',e=>{if(e.code==='Space'&&cur==='intro')done()})})();
+
+// Navigation + hidden settings (Shift+L or triple-tap title)
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&!g.closest('#caseBody'))go(g.dataset.go)});
+let taps=[];$('#logo').onclick=()=>{const n=Date.now();taps=taps.filter(x=>n-x<900);taps.push(n);if(taps.length>=3){$('#gear').classList.add('show');taps=[]}};
+addEventListener('keydown',e=>{if(e.shiftKey&&e.key.toLowerCase()==='l')$('#gear').classList.add('show');if(e.key==='Escape'&&cur!=='menu'&&cur!=='intro')go('menu')});
+$('#gear').onclick=()=>go('hidden');
+const setLang=l=>{S.lang=l;persist();fetch('/api/language',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lang:l})}).catch(()=>{});render()};
+$('#langEN').onclick=()=>setLang('en');$('#langFIL').onclick=()=>setLang('fil');
+$('#reset').onclick=()=>{if(confirm('Reset?')){localStorage.removeItem('mc_save');location.reload()}};
+
+fetch('/api/cases').then(r=>r.json()).then(d=>{CASES=d;return fetch('/api/team')}).then(r=>r.json()).then(d=>{TEAM=d.team;render()}).catch(()=>{document.body.insertAdjacentHTML('beforeend','<p style="position:fixed;bottom:60px;left:14px">Server offline — run npm start.</p>')});
+applyI18n();
+</script>
+</body>
+</html>
